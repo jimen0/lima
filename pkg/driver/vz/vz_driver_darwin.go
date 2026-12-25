@@ -180,6 +180,10 @@ func fillConfig(cfg *limatype.LimaYAML) error {
 		cfg.SSH.OverVsock = new(*cfg.OS == limatype.LINUX)
 	}
 
+	if cfg.StopTimeout == nil {
+		cfg.StopTimeout = new(gracefulStopTimeout.String())
+	}
+
 	var vzOpts limatype.VZOpts
 	if err := limayaml.Convert(cfg.VMOpts[limatype.VZ], &vzOpts, "vmOpts.vz"); err != nil {
 		logrus.WithError(err).Warnf("Couldn't convert %#q", cfg.VMOpts[limatype.VZ])
@@ -542,7 +546,7 @@ func (l *LimaVzDriver) requestStopViaSSH(ctx context.Context) error {
 	return nil
 }
 
-// gracefulStopTimeout is how long to wait for the guest to shut down by itself.
+// gracefulStopTimeout is the default of `stopTimeout`: how long to wait for the guest to shut down by itself.
 // Most Linux machines shutdown within 5 seconds, but macOS machines can take longer.
 const gracefulStopTimeout = 30 * time.Second
 
@@ -573,7 +577,7 @@ func (l *LimaVzDriver) Stop(ctx context.Context) error {
 
 	// The VM is never stopped forcibly with l.machine.Stop(): that does not give the guest
 	// a chance to stop cleanly, and may corrupt the disk.
-	return l.waitForStopped(gracefulStopTimeout)
+	return l.waitForStopped(limayaml.StopTimeout(l.Instance.Config, gracefulStopTimeout))
 }
 
 func (l *LimaVzDriver) waitForStopped(timeout time.Duration) error {

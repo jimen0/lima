@@ -28,6 +28,7 @@ import (
 	"github.com/lima-vm/lima/v2/pkg/executil"
 	"github.com/lima-vm/lima/v2/pkg/limatype"
 	"github.com/lima-vm/lima/v2/pkg/limatype/filenames"
+	"github.com/lima-vm/lima/v2/pkg/limayaml"
 	"github.com/lima-vm/lima/v2/pkg/networks/usernet"
 	"github.com/lima-vm/lima/v2/pkg/osutil"
 	"github.com/lima-vm/lima/v2/pkg/reflectutil"
@@ -155,6 +156,9 @@ func (l *LimaKrunkitDriver) Start(ctx context.Context) (chan error, error) {
 	return l.krunkitWaitCh, nil
 }
 
+// gracefulStopTimeout is the default of `stopTimeout`: how long to wait for the guest to shut down.
+const gracefulStopTimeout = 30 * time.Second
+
 func (l *LimaKrunkitDriver) Stop(ctx context.Context) error {
 	if l.krunkitCmd == nil {
 		return nil
@@ -178,7 +182,7 @@ func (l *LimaKrunkitDriver) Stop(ctx context.Context) error {
 		}
 	}()
 
-	timeout := time.After(30 * time.Second)
+	timeout := time.After(limayaml.StopTimeout(l.Instance.Config, gracefulStopTimeout))
 	select {
 	case _ = <-l.krunkitWaitCh:
 		return nil
@@ -354,6 +358,9 @@ func fillConfig(cfg *limatype.LimaYAML) error {
 	cfg.VMType = new(vmType)
 	if cfg.SSH.OverVsock == nil {
 		cfg.SSH.OverVsock = new(cfg.OS != nil && *cfg.OS == limatype.LINUX)
+	}
+	if cfg.StopTimeout == nil {
+		cfg.StopTimeout = new(gracefulStopTimeout.String())
 	}
 
 	return validateConfig(cfg)

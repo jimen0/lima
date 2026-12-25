@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
+	"time"
 
 	"github.com/docker/go-units"
 	"github.com/goccy/go-yaml"
@@ -865,4 +866,18 @@ func unique(s []string) []string {
 		}
 	}
 	return list
+}
+
+// StopTimeout returns how long to wait for the guest to shut down by itself, from
+// `stopTimeout`, or fallback when it is not set. Drivers fill in their own default, so
+// fallback only matters for configs that did not go through a driver.
+func StopTimeout(y *limatype.LimaYAML, fallback time.Duration) time.Duration {
+	if y == nil || y.StopTimeout == nil {
+		return fallback
+	}
+	d, err := time.ParseDuration(*y.StopTimeout)
+	if err != nil || d <= 0 {
+		return fallback
+	}
+	return d
 }

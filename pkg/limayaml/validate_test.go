@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	logrustest "github.com/sirupsen/logrus/hooks/test"
 	"gotest.tools/v3/assert"
@@ -115,6 +116,35 @@ func TestValidateProbes(t *testing.T) {
 	err = Validate(y, false)
 	assert.Error(t, err, "field `probe[0].file.digest` support is not yet implemented\n"+
 		"field `probe[0].script` must start with a '#!' line")
+}
+
+func TestValidateStopTimeout(t *testing.T) {
+	images := `images: [{"location": "/"}]`
+	tests := []struct {
+		stopTimeout string
+		want        time.Duration
+		wantErr     string
+	}{
+		{stopTimeout: `"90s"`, want: 90 * time.Second},
+		{stopTimeout: `"5m"`, want: 5 * time.Minute},
+		{stopTimeout: `null`, want: 42 * time.Second}, // not set: the fallback
+		{stopTimeout: `"90"`, want: 42 * time.Second, wantErr: "field `stopTimeout` must be a duration"},
+		{stopTimeout: `"0s"`, want: 42 * time.Second, wantErr: "field `stopTimeout` must be positive"},
+		{stopTimeout: `"-1m"`, want: 42 * time.Second, wantErr: "field `stopTimeout` must be positive"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.stopTimeout, func(t *testing.T) {
+			y, err := Load(t.Context(), []byte("stopTimeout: "+tt.stopTimeout+"\n"+images), "lima.yaml")
+			assert.NilError(t, err)
+			err = Validate(y, false)
+			if tt.wantErr == "" {
+				assert.NilError(t, err)
+			} else {
+				assert.ErrorContains(t, err, tt.wantErr)
+			}
+			assert.Equal(t, StopTimeout(y, 42*time.Second), tt.want)
+		})
+	}
 }
 
 func TestValidateProvisionMode(t *testing.T) {

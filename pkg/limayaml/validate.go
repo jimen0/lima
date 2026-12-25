@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/docker/go-units"
@@ -33,6 +34,14 @@ import (
 
 func Validate(y *limatype.LimaYAML, warn bool) error {
 	var errs error
+
+	if y.StopTimeout != nil {
+		if d, err := time.ParseDuration(*y.StopTimeout); err != nil {
+			errs = errors.Join(errs, fmt.Errorf("field `stopTimeout` must be a duration such as \"90s\" or \"3m\": %w", err))
+		} else if d <= 0 {
+			errs = errors.Join(errs, fmt.Errorf("field `stopTimeout` must be positive, got %q", *y.StopTimeout))
+		}
+	}
 
 	if len(y.Base) > 0 {
 		errs = errors.Join(errs, errors.New("field `base` must be empty for YAML validation"))

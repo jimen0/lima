@@ -459,6 +459,14 @@ rosetta:
 # 🟢 Builtin default: use name from /etc/timezone or deduce from symlink target of /etc/localtime
 timezone: null
 
+# How long to wait for the guest to shut down by itself on `limactl stop` (and when the host
+# agent gets SIGTERM, for example from launchd or systemd) before the VM is stopped forcibly.
+# A Go duration, such as "90s" or "5m". Used by the vz, krunkit and qemu drivers.
+# With autostart, launchd stops waiting after 60 seconds on macOS 26.4 and later, and the
+# systemd unit after 240 seconds (2 minutes at logout).
+# 🟢 Builtin default: "30s" for vz and krunkit, "3m0s" for qemu
+stopTimeout: null
+
 firmware:
   # Use legacy BIOS instead of UEFI. Ignored for aarch64 and vz.
   # 🟢 Builtin default: false
