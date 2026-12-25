@@ -281,7 +281,12 @@ Environment=LIMA_HOME=/some/lima/home
 ExecStart=/limactl start %i --foreground
 WorkingDirectory=%h
 Type=simple
-TimeoutSec=10
+TimeoutStartSec=10
+# Send SIGTERM to the host agent only, so that it shuts the guest down, and give it longer
+# than the drivers wait for the guest (3 minutes for QEMU) before killing what is left.
+# At logout the user manager's own stop timeout (2 minutes by default) still applies.
+KillMode=mixed
+TimeoutStopSec=240
 Restart=on-failure
 
 [Install]
@@ -305,7 +310,12 @@ Environment=LIMA_HOME=/some/lima/home
 ExecStart=/limactl start %i --foreground
 WorkingDirectory=%h
 Type=simple
-TimeoutSec=10
+TimeoutStartSec=10
+# Send SIGTERM to the host agent only, so that it shuts the guest down, and give it longer
+# than the drivers wait for the guest (3 minutes for QEMU) before killing what is left.
+# At logout the user manager's own stop timeout (2 minutes by default) still applies.
+KillMode=mixed
+TimeoutStopSec=240
 Restart=no
 
 [Install]

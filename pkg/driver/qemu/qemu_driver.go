@@ -542,8 +542,11 @@ func coordinateQEMUWait(cancel context.CancelFunc, qWaitCh chan<- error, qWaitEr
 	}
 }
 
+// gracefulStopTimeout is how long to wait for the guest to shut down after pressing the power button.
+const gracefulStopTimeout = 3 * time.Minute
+
 func (l *LimaQemuDriver) Stop(ctx context.Context) error {
-	return l.shutdownQEMU(ctx, 3*time.Minute, l.qCmd, l.qWaitCh)
+	return l.shutdownQEMU(ctx, gracefulStopTimeout, l.qCmd, l.qWaitCh)
 }
 
 func (l *LimaQemuDriver) ChangeDisplayPassword(_ context.Context, password string) error {
