@@ -271,6 +271,10 @@ func fillConfig(cfg *limatype.LimaYAML, instDir string) error {
 		cfg.VMType = new(limatype.QEMU)
 	}
 
+	if cfg.StopTimeout == nil {
+		cfg.StopTimeout = new(gracefulStopTimeout.String())
+	}
+
 	if cfg.Video.VNC.Display == nil || *cfg.Video.VNC.Display == "" {
 		cfg.Video.VNC.Display = new("127.0.0.1:0,to=9")
 	}
@@ -542,8 +546,12 @@ func coordinateQEMUWait(cancel context.CancelFunc, qWaitCh chan<- error, qWaitEr
 	}
 }
 
+// gracefulStopTimeout is the default of `stopTimeout`: how long to wait for the guest to
+// shut down after pressing the power button.
+const gracefulStopTimeout = 3 * time.Minute
+
 func (l *LimaQemuDriver) Stop(ctx context.Context) error {
-	return l.shutdownQEMU(ctx, 3*time.Minute, l.qCmd, l.qWaitCh)
+	return l.shutdownQEMU(ctx, limayaml.StopTimeout(l.Instance.Config, gracefulStopTimeout), l.qCmd, l.qWaitCh)
 }
 
 func (l *LimaQemuDriver) ChangeDisplayPassword(_ context.Context, password string) error {

@@ -19,6 +19,7 @@ import (
 	hostagentevents "github.com/lima-vm/lima/v2/pkg/hostagent/events"
 	"github.com/lima-vm/lima/v2/pkg/limatype"
 	"github.com/lima-vm/lima/v2/pkg/limatype/filenames"
+	"github.com/lima-vm/lima/v2/pkg/limayaml"
 	"github.com/lima-vm/lima/v2/pkg/osutil"
 	"github.com/lima-vm/lima/v2/pkg/store"
 )
@@ -53,7 +54,8 @@ func StopGracefully(ctx context.Context, inst *limatype.Instance, isRestart bool
 }
 
 func waitForHostAgentTermination(ctx context.Context, inst *limatype.Instance, begin time.Time) error {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute+10*time.Second)
+	// The driver waits up to stopTimeout for the guest; leave the host agent time to clean up.
+	ctx, cancel := context.WithTimeout(ctx, max(3*time.Minute, limayaml.StopTimeout(inst.Config, 0))+10*time.Second)
 	defer cancel()
 
 	var receivedExitingEvent bool

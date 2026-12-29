@@ -62,6 +62,8 @@ type LimaYAML struct {
 	User                 User    `yaml:"user,omitempty" json:"user,omitempty"`
 	TPM                  *bool   `yaml:"tpm,omitempty" json:"tpm,omitempty" jsonschema:"nullable"`
 	OsOpts               OsOpts  `yaml:"osOpts,omitempty" json:"osOpts,omitempty"`
+	// StopTimeout is how long to wait for the guest to shut down by itself, as a Go duration.
+	StopTimeout *string `yaml:"stopTimeout,omitempty" json:"stopTimeout,omitempty" jsonschema:"nullable"`
 }
 
 type BaseTemplates []LocatorWithDigest

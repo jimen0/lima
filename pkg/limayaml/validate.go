@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/docker/go-units"
@@ -46,6 +47,14 @@ func Validate(y *limatype.LimaYAML, warn bool) error {
 		// and will pass all version comparisons, allowing development builds to work.
 		if !versionutil.GreaterEqual(version.Version, *y.MinimumLimaVersion) {
 			errs = errors.Join(errs, fmt.Errorf("template requires Lima version %#q; this is only %#q", *y.MinimumLimaVersion, version.Version))
+		}
+	}
+
+	if y.StopTimeout != nil {
+		if d, err := time.ParseDuration(*y.StopTimeout); err != nil {
+			errs = errors.Join(errs, fmt.Errorf("field `stopTimeout` must be a duration such as `90s` or `3m`, got %#q: %w", *y.StopTimeout, err))
+		} else if d <= 0 {
+			errs = errors.Join(errs, fmt.Errorf("field `stopTimeout` must be positive, got %#q", *y.StopTimeout))
 		}
 	}
 
